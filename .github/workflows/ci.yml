@@ -2,26 +2,31 @@ name: Exam portal CI
 on: [push, pull_request]
 permissions:
   contents: read
-  packages: write
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: docker compose up -d --build
-      - run: |
+      - name: Build and start Docker services
+        run: docker compose up -d --build
+      - name: Verify exam API
+        run: |
           for i in $(seq 1 60); do
             if curl -fsS http://localhost:8000/health; then break; fi
             sleep 2
           done
           python3 tests/smoke.py
+      - name: Package tested Docker image
+        run: |
+          docker tag "$(docker compose images -q api)" "exam-portal:${GITHUB_SHA}"
+          docker save "exam-portal:${GITHUB_SHA}" | gzip > exam-portal.tar.gz
+      - name: Publish image as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: exam-portal-${{ github.sha }}
+          path: exam-portal.tar.gz
+          if-no-files-found: error
       - if: always()
         run: docker compose logs
-      - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: |
-          IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}:${GITHUB_SHA}
-          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          docker build -t "$IMAGE" .
-          docker push "$IMAGE"
       - if: always()
         run: docker compose down -v

@@ -47,4 +47,4 @@ Refresh after each rollout to see release and pod in the footer. Submit after v2
 Install k6, use a stable service URL and run `k6 run -e BASE_URL=http://localhost:8000 load/exam.js` with 2 replicas, then 4. Compare actual http_reqs/s, p95 and http_req_failed; no assumed performance improvement. This script exercises repeated start/save/submit cycles rather than synchronized deadline bursts.
 
 ## CI/CD
-GitHub Actions builds and runs smoke tests on every push/PR. Successful main pushes publish a SHA-tagged image to GHCR; local cluster releases are manual. For a registry release, pull the authorized image into Minikube or configure registry access and imagePullPolicy appropriately.
+GitHub Actions builds and runs smoke tests on each push/PR, then publishes the tested SHA-tagged Docker image as a downloadable workflow artifact. Download and extract the artifact, then run `docker load -i exam-portal.tar.gz`. Local cluster deployment is manual. GHCR publishing requires registry permission and is not enabled in this workflow.
